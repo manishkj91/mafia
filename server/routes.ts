@@ -177,18 +177,21 @@ async function handleClientMessage(
     }
 
     case "start_game": {
-      if (!client.gameId || !client.playerId) return;
+      if (!client.gameId) return;
 
       const game = await storage.getGame(client.gameId);
       if (!game) return;
 
-      const player = game.players.find((p) => p.id === client.playerId);
-      if (!player?.isHost) {
-        sendToClient(ws, {
-          type: "error",
-          payload: { message: "Only the host can start the game." },
-        });
-        return;
+      if (game.mode === "online") {
+        if (!client.playerId) return;
+        const player = game.players.find((p) => p.id === client.playerId);
+        if (!player?.isHost) {
+          sendToClient(ws, {
+            type: "error",
+            payload: { message: "Only the host can start the game." },
+          });
+          return;
+        }
       }
 
       if (game.players.length < 4) {
@@ -207,6 +210,8 @@ async function handleClientMessage(
         config,
         phase: "role_reveal",
         nightCount: 1,
+        currentPlayerTurn: 0,
+        facilitatorStep: null,
       });
 
       await broadcastGameState(client.gameId);
