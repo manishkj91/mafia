@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, X, Users, Play, ArrowLeft } from "lucide-react";
+import { Plus, X, Users, Play, ArrowLeft, Skull, Heart, Search, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { Player, GameConfig } from "@shared/schema";
 
 interface FacilitatorSetupProps {
@@ -132,11 +131,14 @@ export function FacilitatorSetup({
                   Adjust the number of each role. Remaining players will be Townspeople.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="space-y-2">
-                    <Label>Mafia</Label>
-                    <div className="flex items-center gap-2">
+                  <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 space-y-3">
+                    <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
+                      <Skull className="w-5 h-5" />
+                      <span className="font-semibold">Mafia</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-3">
                       <Button
                         variant="outline"
                         size="icon"
@@ -146,7 +148,9 @@ export function FacilitatorSetup({
                       >
                         -
                       </Button>
-                      <span className="w-8 text-center font-bold">{mafiaCount}</span>
+                      <span className="w-10 h-10 flex items-center justify-center bg-red-500/20 rounded-md text-xl font-bold text-red-600 dark:text-red-400">
+                        {mafiaCount}
+                      </span>
                       <Button
                         variant="outline"
                         size="icon"
@@ -159,9 +163,12 @@ export function FacilitatorSetup({
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label>Doctor</Label>
-                    <div className="flex items-center gap-2">
+                  <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/30 space-y-3">
+                    <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                      <Heart className="w-5 h-5" />
+                      <span className="font-semibold">Doctor</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-3">
                       <Button
                         variant="outline"
                         size="icon"
@@ -171,7 +178,9 @@ export function FacilitatorSetup({
                       >
                         -
                       </Button>
-                      <span className="w-8 text-center font-bold">{doctorCount}</span>
+                      <span className="w-10 h-10 flex items-center justify-center bg-green-500/20 rounded-md text-xl font-bold text-green-600 dark:text-green-400">
+                        {doctorCount}
+                      </span>
                       <Button
                         variant="outline"
                         size="icon"
@@ -184,9 +193,12 @@ export function FacilitatorSetup({
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label>Detective</Label>
-                    <div className="flex items-center gap-2">
+                  <div className="p-4 rounded-lg bg-blue-500/10 border border-blue-500/30 space-y-3">
+                    <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+                      <Search className="w-5 h-5" />
+                      <span className="font-semibold">Detective</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-3">
                       <Button
                         variant="outline"
                         size="icon"
@@ -196,7 +208,9 @@ export function FacilitatorSetup({
                       >
                         -
                       </Button>
-                      <span className="w-8 text-center font-bold">{detectiveCount}</span>
+                      <span className="w-10 h-10 flex items-center justify-center bg-blue-500/20 rounded-md text-xl font-bold text-blue-600 dark:text-blue-400">
+                        {detectiveCount}
+                      </span>
                       <Button
                         variant="outline"
                         size="icon"
@@ -210,8 +224,14 @@ export function FacilitatorSetup({
                   </div>
                 </div>
 
-                <div className="text-sm text-muted-foreground text-center">
-                  Townspeople: {townCount}
+                <div className="p-4 rounded-lg bg-muted/50 border border-border">
+                  <div className="flex items-center justify-center gap-3">
+                    <User className="w-5 h-5 text-muted-foreground" />
+                    <span className="text-muted-foreground">Townspeople:</span>
+                    <span className="w-10 h-10 flex items-center justify-center bg-background rounded-md text-xl font-bold border">
+                      {townCount}
+                    </span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
