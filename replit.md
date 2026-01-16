@@ -26,6 +26,8 @@ The application is fully functional with:
   - `GameOver.tsx` - Winner reveal and role summary
   - `PlayerCard.tsx` - Player display components
   - `PhaseTimer.tsx` - Countdown timer
+  - `FacilitatorSetup.tsx` - Player setup for facilitator mode
+  - `FacilitatorGame.tsx` - Step-by-step game guidance for facilitator mode
 - `client/src/hooks/useGameSocket.ts` - WebSocket connection management
 
 ### Backend (Express + WebSocket)
@@ -38,12 +40,23 @@ The application is fully functional with:
 
 ## Key Features
 
+### Game Modes
+- **Online Mode** - Players join via game code on their own devices
+- **Facilitator Mode** - Single device guides all players through the game step-by-step
+
 ### Game Flow
 1. **Lobby** - Create/join game, configure roles, wait for players
 2. **Role Reveal** - Players privately view their assigned role
 3. **Night Phase** - Mafia votes to eliminate, Doctor protects, Detective investigates
 4. **Day Phase** - Discussion period followed by voting to eliminate suspects
 5. **Game Over** - Winner announced when win condition is met
+
+### Facilitator Mode Flow
+1. Add all player names on a single device
+2. Configure roles (Mafia, Doctor, Detective counts)
+3. Start game and pass device for private role reveals
+4. Follow step-by-step instructions for night actions (Mafia wake, Doctor wake, etc.)
+5. Day discussion and voting guided by the facilitator
 
 ### Roles
 - **Mafia** - Work together to eliminate townspeople
@@ -75,6 +88,10 @@ npm run dev
 - Mobile-first responsive design optimized for in-person play
 
 ## Recent Changes
+- Added Facilitator Mode for single-device in-person play
+- Step-by-step instructions guide players through each phase
+- Pass-the-device role reveal for private role viewing
+- Night phase walkthrough (Mafia wake, Doctor wake, Detective wake, etc.)
 - Initial implementation of complete Mafia game facilitator
 - Real-time WebSocket communication for multiplayer sync
 - Dramatic night/day phase theming
