@@ -2,7 +2,7 @@ import type { GameState, Player, GameConfig, NightActions } from "@shared/schema
 import { randomUUID } from "crypto";
 
 export interface IStorage {
-  createGame(hostName: string): Promise<{ game: GameState; playerId: string }>;
+  createGame(hostName: string, mode?: "online" | "facilitator"): Promise<{ game: GameState; playerId: string }>;
   getGame(gameId: string): Promise<GameState | undefined>;
   getGameByCode(code: string): Promise<GameState | undefined>;
   updateGame(gameId: string, updates: Partial<GameState>): Promise<GameState | undefined>;
@@ -37,7 +37,7 @@ export class MemStorage implements IStorage {
     this.games = new Map();
   }
 
-  async createGame(hostName: string): Promise<{ game: GameState; playerId: string }> {
+  async createGame(hostName: string, mode: "online" | "facilitator" = "online"): Promise<{ game: GameState; playerId: string }> {
     const gameId = randomUUID();
     const playerId = randomUUID();
     let code = generateGameCode();
@@ -59,8 +59,9 @@ export class MemStorage implements IStorage {
     const game: GameState = {
       id: gameId,
       code,
+      mode,
       phase: "lobby",
-      players: [host],
+      players: mode === "facilitator" ? [] : [host],
       config: { mafiaCount: 1, doctorCount: 1, detectiveCount: 1 },
       nightActions: createEmptyNightActions(),
       dayVotes: {},
@@ -71,6 +72,8 @@ export class MemStorage implements IStorage {
       nightCount: 0,
       dayCount: 0,
       readyPlayers: [],
+      currentPlayerTurn: 0,
+      facilitatorStep: null,
     };
 
     this.games.set(gameId, game);

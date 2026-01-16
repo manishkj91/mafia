@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useGameSocket } from "@/hooks/useGameSocket";
 import Home from "./Home";
 import { GameLobby } from "@/components/GameLobby";
@@ -6,6 +6,8 @@ import { RoleReveal } from "@/components/RoleReveal";
 import { NightPhase } from "@/components/NightPhase";
 import { DayPhase } from "@/components/DayPhase";
 import { GameOver } from "@/components/GameOver";
+import { FacilitatorSetup } from "@/components/FacilitatorSetup";
+import { FacilitatorGame } from "@/components/FacilitatorGame";
 import { Loader2 } from "lucide-react";
 
 export default function Game() {
@@ -27,6 +29,11 @@ export default function Game() {
     dayVote,
     skipVote,
     advancePhase,
+    addFacilitatorPlayer,
+    removeFacilitatorPlayer,
+    facilitatorNextStep,
+    facilitatorNightAction,
+    facilitatorDayVote,
     disconnect,
   } = useGameSocket();
 
@@ -37,9 +44,9 @@ export default function Game() {
     }
   }, [playerId, setPlayerId]);
 
-  const handleCreateGame = (hostName: string) => {
+  const handleCreateGame = (hostName: string, mode?: "online" | "facilitator") => {
     setError(null);
-    createGame(hostName);
+    createGame(hostName, mode);
   };
 
   const handleJoinGame = (code: string, playerName: string) => {
@@ -57,6 +64,7 @@ export default function Game() {
   };
 
   const actualCurrentPlayer = gameState?.players.find(p => p.id === playerId);
+  const isFacilitatorMode = gameState?.mode === "facilitator";
 
   const isConnecting = connectionStatus === "connecting";
 
@@ -71,7 +79,42 @@ export default function Game() {
     );
   }
 
-  if (!gameState || !actualCurrentPlayer) {
+  if (!gameState) {
+    return (
+      <Home
+        onCreateGame={handleCreateGame}
+        onJoinGame={handleJoinGame}
+        error={error}
+        isConnecting={isConnecting}
+      />
+    );
+  }
+
+  if (isFacilitatorMode) {
+    if (gameState.phase === "lobby") {
+      return (
+        <FacilitatorSetup
+          players={gameState.players}
+          onAddPlayer={addFacilitatorPlayer}
+          onRemovePlayer={removeFacilitatorPlayer}
+          onStartGame={startGame}
+          onBack={handleLeave}
+        />
+      );
+    }
+
+    return (
+      <FacilitatorGame
+        gameState={gameState}
+        onNextStep={facilitatorNextStep}
+        onNightAction={facilitatorNightAction}
+        onDayVote={facilitatorDayVote}
+        onPlayAgain={handlePlayAgain}
+      />
+    );
+  }
+
+  if (!actualCurrentPlayer) {
     return (
       <Home
         onCreateGame={handleCreateGame}

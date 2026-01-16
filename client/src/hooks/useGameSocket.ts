@@ -126,10 +126,10 @@ export function useGameSocket() {
     }
   }, []);
 
-  const createGame = useCallback((hostName: string) => {
+  const createGame = useCallback((hostName: string, mode?: "online" | "facilitator") => {
     connect();
     setTimeout(() => {
-      sendMessage({ type: "create_game", payload: { hostName } });
+      sendMessage({ type: "create_game", payload: { hostName, mode } });
     }, 100);
   }, [connect, sendMessage]);
 
@@ -172,6 +172,26 @@ export function useGameSocket() {
     sendMessage({ type: "advance_phase" });
   }, [sendMessage]);
 
+  const addFacilitatorPlayer = useCallback((playerName: string) => {
+    sendMessage({ type: "add_facilitator_player", payload: { playerName } });
+  }, [sendMessage]);
+
+  const removeFacilitatorPlayer = useCallback((playerId: string) => {
+    sendMessage({ type: "remove_facilitator_player", payload: { playerId } });
+  }, [sendMessage]);
+
+  const facilitatorNextStep = useCallback(() => {
+    sendMessage({ type: "facilitator_next_step" });
+  }, [sendMessage]);
+
+  const facilitatorNightAction = useCallback((actionType: string, targetId?: string) => {
+    sendMessage({ type: "facilitator_night_action", payload: { actionType, targetId } });
+  }, [sendMessage]);
+
+  const facilitatorDayVote = useCallback((voterId: string, targetId: string | null) => {
+    sendMessage({ type: "facilitator_day_vote", payload: { voterId, targetId } });
+  }, [sendMessage]);
+
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
@@ -210,6 +230,11 @@ export function useGameSocket() {
     dayVote,
     skipVote,
     advancePhase,
+    addFacilitatorPlayer,
+    removeFacilitatorPlayer,
+    facilitatorNextStep,
+    facilitatorNightAction,
+    facilitatorDayVote,
     disconnect,
   };
 }

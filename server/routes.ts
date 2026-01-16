@@ -112,8 +112,8 @@ async function handleClientMessage(
 ) {
   switch (message.type) {
     case "create_game": {
-      const { hostName } = message.payload;
-      const { game, playerId } = await storage.createGame(hostName);
+      const { hostName, mode } = message.payload;
+      const { game, playerId } = await storage.createGame(hostName, mode || "online");
 
       client.gameId = game.id;
       client.playerId = playerId;
@@ -392,6 +392,180 @@ async function handleClientMessage(
         await broadcastGameState(client.gameId);
       }
       break;
+    }
+
+    case "add_facilitator_player": {
+      if (!client.gameId) return;
+
+      const game = await storage.getGame(client.gameId);
+      if (!game || game.mode !== "facilitator" || game.phase !== "lobby") return;
+
+      const result = await storage.addPlayer(game.id, message.payload.playerName);
+      if (result) {
+        await broadcastGameState(client.gameId);
+      }
+      break;
+    }
+
+    case "remove_facilitator_player": {
+      if (!client.gameId) return;
+
+      const game = await storage.getGame(client.gameId);
+      if (!game || game.mode !== "facilitator" || game.phase !== "lobby") return;
+
+      await storage.removePlayer(game.id, message.payload.playerId);
+      await broadcastGameState(client.gameId);
+      break;
+    }
+
+    case "facilitator_next_step": {
+      if (!client.gameId) return;
+
+      const game = await storage.getGame(client.gameId);
+      if (!game || game.mode !== "facilitator") return;
+
+      await handleFacilitatorNextStep(client.gameId, game);
+      await broadcastGameState(client.gameId);
+      break;
+    }
+
+    case "facilitator_night_action": {
+      if (!client.gameId) return;
+
+      const game = await storage.getGame(client.gameId);
+      if (!game || game.mode !== "facilitator" || game.phase !== "night") return;
+
+      const { actionType, targetId } = message.payload;
+      
+      if (actionType === "mafia" && targetId) {
+        await storage.updateGame(client.gameId, {
+          nightActions: { ...game.nightActions, mafiaTarget: targetId },
+        });
+      } else if (actionType === "doctor" && targetId) {
+        await storage.updateGame(client.gameId, {
+          nightActions: { ...game.nightActions, doctorTarget: targetId },
+        });
+      } else if (actionType === "detective" && targetId) {
+        const targetPlayer = game.players.find(p => p.id === targetId);
+        const isMafia = targetPlayer?.role === "mafia";
+        await storage.updateGame(client.gameId, {
+          nightActions: { ...game.nightActions, detectiveTarget: targetId, detectiveResult: isMafia },
+        });
+      }
+
+      await broadcastGameState(client.gameId);
+      break;
+    }
+
+    case "facilitator_day_vote": {
+      if (!client.gameId) return;
+
+      const game = await storage.getGame(client.gameId);
+      if (!game || game.mode !== "facilitator" || game.phase !== "day_voting") return;
+
+      const { voterId, targetId } = message.payload;
+      
+      const updatedPlayers = game.players.map(p =>
+        p.id === voterId ? { ...p, hasVoted: true, votedFor: targetId } : p
+      );
+      
+      const newDayVotes = { ...game.dayVotes, [voterId]: targetId || "" };
+
+      await storage.updateGame(client.gameId, {
+        players: updatedPlayers,
+        dayVotes: newDayVotes,
+      });
+
+      await broadcastGameState(client.gameId);
+      break;
+    }
+  }
+}
+
+async function handleFacilitatorNextStep(gameId: string, game: GameState) {
+  const currentStep = game.facilitatorStep;
+  
+  if (game.phase === "role_reveal") {
+    const nextPlayerIndex = game.currentPlayerTurn + 1;
+    if (nextPlayerIndex >= game.players.length) {
+      await storage.updateGame(gameId, {
+        phase: "night",
+        nightActions: createEmptyNightActions(),
+        currentPlayerTurn: 0,
+        facilitatorStep: "mafia_wake",
+      });
+    } else {
+      await storage.updateGame(gameId, { currentPlayerTurn: nextPlayerIndex });
+    }
+  } else if (game.phase === "night") {
+    const steps = ["mafia_wake", "mafia_choose", "mafia_sleep", "doctor_wake", "doctor_choose", "doctor_sleep", "detective_wake", "detective_choose", "detective_result", "detective_sleep", "night_end"];
+    const currentIndex = steps.indexOf(currentStep || "mafia_wake");
+    const nextStep = steps[currentIndex + 1];
+    
+    if (nextStep === "night_end") {
+      const { eliminatedId } = processNightActions(game);
+      let updatedGame = game;
+      if (eliminatedId) {
+        updatedGame = eliminatePlayer(game, eliminatedId);
+      }
+      const winner = checkWinCondition(updatedGame);
+      
+      if (winner) {
+        await storage.updateGame(gameId, {
+          ...updatedGame,
+          phase: "game_over",
+          winner,
+          eliminatedTonight: eliminatedId,
+          facilitatorStep: null,
+        });
+      } else {
+        await storage.updateGame(gameId, {
+          ...resetPlayerVotes(updatedGame),
+          phase: "day_discussion",
+          dayCount: game.dayCount + 1,
+          eliminatedTonight: eliminatedId,
+          nightActions: createEmptyNightActions(),
+          facilitatorStep: "discussion",
+        });
+      }
+    } else {
+      await storage.updateGame(gameId, { facilitatorStep: nextStep });
+    }
+  } else if (game.phase === "day_discussion") {
+    await storage.updateGame(gameId, {
+      phase: "day_voting",
+      facilitatorStep: "voting",
+      currentPlayerTurn: 0,
+    });
+  } else if (game.phase === "day_voting") {
+    const allVoted = game.players.filter(p => p.isAlive).every(p => p.hasVoted);
+    if (allVoted) {
+      const eliminatedId = processDayVotes(game);
+      let updatedGame = game;
+      if (eliminatedId) {
+        updatedGame = eliminatePlayer(game, eliminatedId);
+      }
+      const winner = checkWinCondition(updatedGame);
+      
+      if (winner) {
+        await storage.updateGame(gameId, {
+          ...updatedGame,
+          phase: "game_over",
+          winner,
+          eliminatedToday: eliminatedId,
+          facilitatorStep: null,
+        });
+      } else {
+        await storage.updateGame(gameId, {
+          ...resetPlayerVotes(updatedGame),
+          phase: "night",
+          nightCount: game.nightCount + 1,
+          eliminatedToday: eliminatedId,
+          eliminatedTonight: null,
+          nightActions: createEmptyNightActions(),
+          facilitatorStep: "mafia_wake",
+        });
+      }
     }
   }
 }

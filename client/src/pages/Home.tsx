@@ -1,28 +1,32 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Users, Skull, Plus, LogIn } from "lucide-react";
+import { Users, Skull, Plus, LogIn, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface HomeProps {
-  onCreateGame: (hostName: string) => void;
+  onCreateGame: (hostName: string, mode?: "online" | "facilitator") => void;
   onJoinGame: (code: string, playerName: string) => void;
   error: string | null;
   isConnecting: boolean;
 }
 
 export default function Home({ onCreateGame, onJoinGame, error, isConnecting }: HomeProps) {
-  const [mode, setMode] = useState<"menu" | "create" | "join">("menu");
+  const [mode, setMode] = useState<"menu" | "create" | "join" | "facilitator">("menu");
   const [playerName, setPlayerName] = useState("");
   const [gameCode, setGameCode] = useState("");
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (playerName.trim()) {
-      onCreateGame(playerName.trim());
+      onCreateGame(playerName.trim(), "online");
     }
+  };
+
+  const handleFacilitatorStart = () => {
+    onCreateGame("Facilitator", "facilitator");
   };
 
   const handleJoin = (e: React.FormEvent) => {
@@ -105,6 +109,28 @@ export default function Home({ onCreateGame, onJoinGame, error, isConnecting }: 
                   </CardContent>
                 </Card>
               </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.4 }}
+              >
+                <Card 
+                  className="p-6 cursor-pointer hover-elevate active-elevate-2 transition-all"
+                  onClick={() => setMode("facilitator")}
+                  data-testid="card-facilitator-mode"
+                >
+                  <CardContent className="p-0 flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                      <Wand2 className="w-7 h-7 text-purple-500" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-xl font-bold">Facilitator Mode</h3>
+                      <p className="text-sm text-muted-foreground">Run the game on one device</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             </div>
 
             <motion.div
@@ -169,7 +195,7 @@ export default function Home({ onCreateGame, onJoinGame, error, isConnecting }: 
               </form>
             </CardContent>
           </Card>
-        ) : (
+        ) : mode === "join" ? (
           <Card>
             <CardHeader className="text-center">
               <div className="w-16 h-16 mx-auto rounded-full bg-accent/50 flex items-center justify-center mb-4">
@@ -234,7 +260,59 @@ export default function Home({ onCreateGame, onJoinGame, error, isConnecting }: 
               </form>
             </CardContent>
           </Card>
-        )}
+        ) : mode === "facilitator" ? (
+          <Card>
+            <CardHeader className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-purple-500/20 flex items-center justify-center mb-4">
+                <Wand2 className="w-8 h-8 text-purple-500" />
+              </div>
+              <CardTitle className="font-display text-2xl">Facilitator Mode</CardTitle>
+              <CardDescription>
+                Perfect for in-person play. One device guides everyone through the game step-by-step.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li className="flex items-start gap-2">
+                  <span className="text-purple-500 mt-0.5">1.</span>
+                  Add all player names upfront
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-purple-500 mt-0.5">2.</span>
+                  Pass the device to reveal roles privately
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-purple-500 mt-0.5">3.</span>
+                  Follow step-by-step instructions each phase
+                </li>
+              </ul>
+
+              {error && (
+                <p className="text-sm text-destructive text-center">{error}</p>
+              )}
+
+              <div className="flex gap-3">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  className="flex-1 h-14"
+                  onClick={() => setMode("menu")}
+                  data-testid="button-back-facilitator"
+                >
+                  Back
+                </Button>
+                <Button 
+                  className="flex-1 h-14 font-semibold bg-purple-600 hover:bg-purple-700"
+                  disabled={isConnecting}
+                  onClick={handleFacilitatorStart}
+                  data-testid="button-start-facilitator"
+                >
+                  {isConnecting ? "Starting..." : "Start Setup"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
       </motion.div>
     </div>
   );

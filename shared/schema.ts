@@ -18,6 +18,13 @@ export const GamePhase = {
   GAME_OVER: "game_over",
 } as const;
 
+export const GameMode = {
+  ONLINE: "online",
+  FACILITATOR: "facilitator",
+} as const;
+
+export type GameMode = (typeof GameMode)[keyof typeof GameMode];
+
 export type GamePhase = (typeof GamePhase)[keyof typeof GamePhase];
 
 export const playerSchema = z.object({
@@ -53,6 +60,7 @@ export type NightActions = z.infer<typeof nightActionsSchema>;
 export const gameStateSchema = z.object({
   id: z.string(),
   code: z.string(),
+  mode: z.enum(["online", "facilitator"]),
   phase: z.enum(["lobby", "role_reveal", "night", "day_discussion", "day_voting", "game_over"]),
   players: z.array(playerSchema),
   config: gameConfigSchema,
@@ -65,6 +73,8 @@ export const gameStateSchema = z.object({
   nightCount: z.number(),
   dayCount: z.number(),
   readyPlayers: z.array(z.string()),
+  currentPlayerTurn: z.number(),
+  facilitatorStep: z.string().nullable(),
 });
 
 export type GameState = z.infer<typeof gameStateSchema>;
@@ -94,7 +104,7 @@ export type WebSocketMessage =
   | { type: "game_over"; payload: { winner: "mafia" | "town" } };
 
 export type ClientMessage =
-  | { type: "create_game"; payload: { hostName: string } }
+  | { type: "create_game"; payload: { hostName: string; mode?: "online" | "facilitator" } }
   | { type: "join_game"; payload: { code: string; playerName: string } }
   | { type: "start_game"; payload: { config: GameConfig } }
   | { type: "ready_for_night" }
@@ -103,7 +113,12 @@ export type ClientMessage =
   | { type: "detective_investigate"; payload: { targetId: string } }
   | { type: "day_vote"; payload: { targetId: string } }
   | { type: "skip_vote" }
-  | { type: "advance_phase" };
+  | { type: "advance_phase" }
+  | { type: "add_facilitator_player"; payload: { playerName: string } }
+  | { type: "remove_facilitator_player"; payload: { playerId: string } }
+  | { type: "facilitator_next_step" }
+  | { type: "facilitator_night_action"; payload: { actionType: string; targetId?: string } }
+  | { type: "facilitator_day_vote"; payload: { voterId: string; targetId: string | null } };
 
 export const users = {} as any;
 export const insertUserSchema = z.object({ username: z.string(), password: z.string() });
