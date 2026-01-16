@@ -296,13 +296,17 @@ export function FacilitatorGame({
                     .map((player) => (
                       <Button
                         key={player.id}
-                        variant={selectedTarget === player.id ? "default" : "outline"}
-                        className="w-full justify-between"
+                        variant={selectedTarget === player.id ? "default" : "ghost"}
+                        className={`w-full justify-between h-12 text-base ${
+                          selectedTarget === player.id 
+                            ? "" 
+                            : "bg-indigo-800/50 border border-indigo-600 text-white hover:bg-indigo-700/60"
+                        }`}
                         onClick={() => setSelectedTarget(player.id)}
                         data-testid={`button-target-${player.id}`}
                       >
                         {player.name}
-                        {selectedTarget === player.id && <Check className="w-4 h-4" />}
+                        {selectedTarget === player.id && <Check className="w-5 h-5" />}
                       </Button>
                     ))}
                 </div>
