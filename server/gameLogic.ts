@@ -43,18 +43,20 @@ export function processNightActions(game: GameState): { eliminatedId: string | n
   const mafiaVotes = game.nightActions.mafiaVotes;
   const doctorTarget = game.nightActions.doctorTarget;
   
-  const voteCounts: Record<string, number> = {};
-  Object.values(mafiaVotes).forEach((targetId) => {
-    voteCounts[targetId] = (voteCounts[targetId] || 0) + 1;
-  });
-
-  let mafiaTarget: string | null = null;
-  let maxVotes = 0;
+  let mafiaTarget: string | null = game.nightActions.mafiaTarget || null;
   
-  for (const [targetId, count] of Object.entries(voteCounts)) {
-    if (count > maxVotes) {
-      maxVotes = count;
-      mafiaTarget = targetId;
+  if (!mafiaTarget && Object.keys(mafiaVotes).length > 0) {
+    const voteCounts: Record<string, number> = {};
+    Object.values(mafiaVotes).forEach((targetId) => {
+      voteCounts[targetId] = (voteCounts[targetId] || 0) + 1;
+    });
+
+    let maxVotes = 0;
+    for (const [targetId, count] of Object.entries(voteCounts)) {
+      if (count > maxVotes) {
+        maxVotes = count;
+        mafiaTarget = targetId;
+      }
     }
   }
 
