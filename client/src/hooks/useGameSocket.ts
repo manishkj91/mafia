@@ -126,19 +126,30 @@ export function useGameSocket() {
     }
   }, []);
 
+  const waitForConnection = useCallback((callback: () => void) => {
+    const checkConnection = () => {
+      if (socketRef.current?.readyState === WebSocket.OPEN) {
+        callback();
+      } else {
+        setTimeout(checkConnection, 50);
+      }
+    };
+    checkConnection();
+  }, []);
+
   const createGame = useCallback((hostName: string, mode?: "online" | "facilitator") => {
     connect();
-    setTimeout(() => {
+    waitForConnection(() => {
       sendMessage({ type: "create_game", payload: { hostName, mode } });
-    }, 100);
-  }, [connect, sendMessage]);
+    });
+  }, [connect, sendMessage, waitForConnection]);
 
   const joinGame = useCallback((code: string, playerName: string) => {
     connect();
-    setTimeout(() => {
+    waitForConnection(() => {
       sendMessage({ type: "join_game", payload: { code: code.toUpperCase(), playerName } });
-    }, 100);
-  }, [connect, sendMessage]);
+    });
+  }, [connect, sendMessage, waitForConnection]);
 
   const startGame = useCallback((config: { mafiaCount: number; doctorCount: number; detectiveCount: number }) => {
     sendMessage({ type: "start_game", payload: { config } });
